@@ -828,9 +828,9 @@ function renderDocs() {
         // 年間申告額（12か月分）が既に記載されている場合は、概算の参考値は不要なので何も表示しない
       });
     }
-    if (d.docType === 'sme' && d.smeScheduled > 0) {
+    if (d.docType === 'sme' && d.smeScheduled > 0 && !(d.smeContinuing && !d.smeUnpaid)) { // 証明書に「払込継続中」とあれば、確認の注意は出さない
       const smeTotal = d.smeTotal != null ? d.smeTotal : ((d.smePaidToSep || 0) + (d.smeScheduled || 0));
-      mark('smeTotal', '10〜12月の払込予定額 ' + yen(d.smeScheduled) + '円を含む合計 ' + yen(smeTotal) + '円です。年末までの引落が確実か確認してください（未払分は控除できません）。');
+      mark('smeTotal', '10〜12月の払込予定額 ' + yen(d.smeScheduled) + '円を含む合計 ' + yen(smeTotal) + '円です。掛金をやめていなければ、このままで構いません。やめた場合や、引落ができない月がある場合は、実際に払った金額に直してください。');
     }
     if (d.docType === 'sme' && d.smeUnpaid) {
       mark('smeTotal', '掛金が払い込まれていない月があります' + (d.smeUnpaidNote ? '（' + d.smeUnpaidNote + '）' : '') + '。そのため、今後（10〜12月）も払うものとは見なさず、' + (d.smePaidToSep != null ? '9月までに払い込まれた金額 ' + yen(d.smePaidToSep) + '円' : '現在の金額') + 'で計算しています' + (d.smeSkipped ? '（見越していた予定額 ' + yen(d.smeSkipped) + '円は含めていません）' : '') + '。★今後も掛金を続けているか、やめたかを確認してください。続けて12月までに払う場合は、金額を直してください。');
