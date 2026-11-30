@@ -507,6 +507,11 @@ function addFiles(list, done) {
   prepChain_ = prepChain_.then(() => { if (done) done(); });
   return added;
 }
+/** 名前の比較用：空白を除き、よく使われる異体字（髙→高、嶋→島など）をそろえる */
+const NAME_VARIANTS_ = { '髙': '高', '嶋': '島', '嶌': '島', '邊': '辺', '邉': '辺', '齋': '斎', '齊': '斉', '澤': '沢', '濱': '浜', '濵': '浜', '德': '徳', '廣': '広', '國': '国', '櫻': '桜', '眞': '真', '惠': '恵', '條': '条', '內': '内', '實': '実' };
+function nameCmp_(s) {
+  return nameKeyClient_(s).normalize('NFKC').split('').map(c => NAME_VARIANTS_[c] || c).join('');
+}
 function nameKeyClient_(s) { return String(s || '').replace(/[\s　]/g, ''); }
 let busyTimer_ = null, busyCur_ = 0;
 function busySet_(ratio, text) {
@@ -832,7 +837,7 @@ function renderDocs() {
     }
     if (d.notes) notes.push(d.notes);
     if (d.docType === 'life' && d.otherName) mark('holderName', '契約者とは別に「' + d.otherName + '」という氏名が記載されています。契約者（申告者）名をご確認の上、上の欄で修正してください。');
-    if (state.filerName && d.holderName && nameKeyClient_(d.holderName) !== nameKeyClient_(state.filerName)) {
+    if (state.filerName && d.holderName && nameCmp_(d.holderName) !== nameCmp_(state.filerName)) {
       mark('holderName', '契約者氏名「' + d.holderName + '」が、申告者名「' + state.filerName + '」と異なります。契約者と保険料の負担者（申告者）が異なるケースと想定して計算しています。（契約者欄の修正は不要です）');
     }
     if (d.docType === 'sme') notes = notes.filter(n => !/証券番号|基礎年金番号|番号/.test(n));
