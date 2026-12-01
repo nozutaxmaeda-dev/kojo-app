@@ -832,6 +832,9 @@ function renderDocs() {
       const smeTotal = d.smeTotal != null ? d.smeTotal : ((d.smePaidToSep || 0) + (d.smeScheduled || 0));
       mark('smeTotal', '10〜12月の払込予定額 ' + yen(d.smeScheduled) + '円を含む合計 ' + yen(smeTotal) + '円です。掛金をやめていなければ、このままで構いません。やめた場合や、引落ができない月がある場合は、実際に払った金額に直してください。');
     }
+    if (d.docType === 'sme' && d.smeCalc) {
+      mark('smeTotal', '証明書の金額欄が「*」で印字されているため、証明書記載の計算方法に従い、掛金月額 ' + yen(d.smeMonthly) + '円 × 12か月（9月分まで払込済・払込継続中）で計算しています。12月まで引落が続くか確認してください。やめた場合は、実際に払った金額に直してください。');
+    }
     if (d.docType === 'sme' && d.smeUnpaid) {
       mark('smeTotal', '掛金が払い込まれていない月があります' + (d.smeUnpaidNote ? '（' + d.smeUnpaidNote + '）' : '') + '。そのため、今後（10〜12月）も払うものとは見なさず、' + (d.smePaidToSep != null ? '9月までに払い込まれた金額 ' + yen(d.smePaidToSep) + '円' : '現在の金額') + 'で計算しています' + (d.smeSkipped ? '（見越していた予定額 ' + yen(d.smeSkipped) + '円は含めていません）' : '') + '。★今後も掛金を続けているか、やめたかを確認してください。続けて12月までに払う場合は、金額を直してください。');
     }
