@@ -1234,16 +1234,16 @@ $('#saveBtn').addEventListener('click', async () => {
     scrollToSection_('#resultsWrap');
     state.calcDone = true; state.dirty = false; setSaveLabel_();
     m.textContent = '';
-    // 作成した申告書（PDF）を、事務所のサーバーにも保存する
+    // 作成した申告書（PDF）を、サーバーにも保存する
     try {
-      busySet_(0.96, '申告書を事務所へ送信しています…');
+      busySet_(0.96, '申告書を送信しています…');
       const fp = (state.formPdfs || [])[0];
       if (!fp) throw new Error('申告書のPDFを作成できませんでした');
       await run('saveFormPdf', { filerName: state.filerName, fileName: fp.fname, base64: await blobToBase64_(fp.blob) }, state.user);
-      m.textContent = '申告書を事務所へ送信しました';
+      m.textContent = '申告書を送信しました';
     } catch (e2) {
       state.dirty = true; setSaveLabel_();
-      m.textContent = '申告書の事務所への送信に失敗しました。もう一度「申告書を作り直す」を押してください（' + e2.message + '）';
+      m.textContent = '申告書の送信に失敗しました。もう一度「申告書を作り直す」を押してください（' + e2.message + '）';
     }
   } catch (e) { m.textContent = '保存エラー：' + e.message; }
   window.removeEventListener('beforeunload', blockUnload_);
