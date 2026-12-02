@@ -261,7 +261,6 @@ button.cta.again:hover:not(:disabled){background:#97350c}
 
   <div id="resultsWrap" style="display:none">
     <h2>② 申告書への記入内容</h2>
-    <div class="legend"><i></i>黄色の欄＝この金額を書く　<u>斜線の欄</u>＝証明書に載っていないので手書き／本人に確認</div>
     <div id="results"></div>
     <div id="globalWarn"></div>
     <div id="submitNote" style="margin-top:12px;padding:8px 10px;background:#fdecea;border-left:4px solid #d33;font-size:14px;font-weight:bold">※ 保険料控除証明書は、必ず申告書と一緒に提出してください。</div>
@@ -932,74 +931,15 @@ async function recalc() {
 }
 
 /* ---------- 申告書ビジュアル ---------- */
-function cell(label, val, o) {
-  o = o || {};
-  const on = val != null && val !== '' && val !== 0;
-  return `<div class="cell ${on ? 'on' : 'off'} ${o.key ? 'key' : ''} ${o.big ? 'big' : ''}"><span class="lb">${label}</span><span class="vl">${on ? yen(val) + '円' : '—'}</span></div>`;
-}
-function lifeTable(rows, n, who) {
-  let h = `<table class="rows"><tr><th>保険会社等の名称</th><th>保険等の種類</th><th>保険期間</th><th>契約者の氏名</th><th>${who === 'pension' ? '年金支払開始日' : '受取人の氏名'}</th>${who === 'pension' ? '' : '<th>新・旧</th>'}${who === 'pension' ? '<th>新・旧</th>' : ''}<th>(a) 金額</th></tr>`;
-  for (let i = 0; i < Math.max(n, rows.length); i++) {
-    const r = rows[i];
-    h += r
-      ? `<tr><td class="hl">${esc(r.insurer)}</td><td class="hl">${esc(r.productName)}</td><td class="hl">${esc(r.period)}</td><td class="hl">${esc(r.holder)}</td>${(who === 'pension' ? r.pensionStart : r.beneficiary) ? `<td class="hl">${esc(who === 'pension' ? r.pensionStart : r.beneficiary)}</td>` : '<td class="todo">要記入<br>（証明書に記載なし）</td>'}<td class="hl" style="text-align:center">${esc(r.system)}</td><td class="amt hl">${yen(r.amount)}円</td></tr>`
-      : `<tr><td class="empty">　</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
-  }
-  return h + '</table>';
-}
 // 控除の上限に達していて、申告書に記入しなくてよい契約（needed が false のもの）を除く
 const shown_ = rows => (rows || []).filter(r => r.needed !== false);
 function personHTML(p, pi) {
-  const f = p.form, l = f.lifeShown || f.life;
-  const life = `
-  <div class="blk"><div class="ttl">生命保険料控除</div>
-    <div class="sub">一般の生命保険料</div>${lifeTable(shown_(f.generalRows), 3)}
-    <div class="cells">
-      ${cell('Ａ　(a)のうち新保険料等の合計', l.A, {big:1})}${cell('Ｂ　(a)のうち旧保険料等の合計', l.B, {big:1})}
-    </div>
-    <div class="cells">
-      ${cell('① Ａ→計算式Ⅰ', l.s1)}${cell('② Ａ→計算式Ⅱ', l.s2)}${cell('③ Ｂ→計算式Ⅲ', l.s3)}
-      ${cell('④ ①＋③（最高4万）', l.s4)}${cell('⑤ ②＋③（最高6万）', l.s5)}${cell('㋑ 一般の控除額', l.iota, {key:1})}
-    </div>
-    <div class="sub">介護医療保険料</div>${lifeTable(shown_(f.careRows), 2)}
-    <div class="cells">${cell('Ｃ　(a)の合計', l.C, {big:1})}${cell('㋺ 介護医療の控除額', l.ro, {key:1})}</div>
-    <div class="sub">個人年金保険料</div>${lifeTable(shown_(f.pensionRows), 2, 'pension')}
-    <div class="cells">
-      ${cell('Ｄ 新', l.D)}${cell('Ｅ 旧', l.E)}${cell('⑥ Ｄ→Ⅰ', l.s6)}${cell('⑦ Ｅ→Ⅲ', l.s7)}${cell('⑧ ⑥＋⑦（最高4万）', l.s8)}${cell('㋩ 個人年金の控除額', l.ha, {key:1})}
-    </div>
-    <div class="sub">☆ 年齢23歳未満の扶養親族</div>
-    <div class="cells"><div class="cell ${p.under23 ? 'on' : 'off'} big"><span class="lb">有無</span><span class="vl" style="text-align:left">${p.under23 ? '有（☆欄も記入）' : '無'}</span></div>
-      ${cell('生命保険料控除額（㋑＋㋺＋㋩、最高12万）', l.total, {key:1, big:1})}</div>
-    ${p.under23 ? (() => { const dd = deps_()[0]; return '<div class="cells"><div class="cell ' + (dd && dd.name ? 'on' : 'off') + '"><span class="lb">扶養親族の氏名</span><span class="vl" style="text-align:left">' + (dd && dd.name ? esc(dd.name) : '要入力') + '</span></div><div class="cell ' + (dd && dd.birth ? 'on' : 'off') + '"><span class="lb">生年月日</span><span class="vl" style="text-align:left">' + (dd && dd.birth ? fmtBirth_(dd.birth).replace('生', '') : '要入力') + '</span></div></div><div style="font-size:12px;margin:2px 0 6px">※ 申告書の☆欄（年齢23歳未満の扶養親族の氏名・生年月日）に、上の内容を書いてください。</div><div style="font-size:13px;margin:0 0 6px;color:var(--todo);font-weight:bold">※ 扶養親族がいる場合は、申告書に、扶養親族のマイナンバー（個人番号）を必ず記入してください。</div>'; })() : ''}
-  </div>`;
-
-  let q = `<table class="rows"><tr><th>保険会社等</th><th>種類（目的）</th><th>期間</th><th>契約者</th><th>居住者等の氏名</th><th>区分</th><th>Ⓐ 金額</th></tr>`;
-  const qRows = shown_(f.quakeRows);
-  for (let i = 0; i < Math.max(2, qRows.length); i++) {
-    const r = qRows[i];
-    q += r ? `<tr><td class="hl">${esc(r.insurer)}</td><td class="hl">${esc(r.productName)}${r.target ? '（' + esc(r.target) + '）' : ''}</td><td class="hl">${esc(r.period)}</td><td class="hl">${esc(r.holder)}</td><td class="todo">要記入<br>（証明書に記載なし）</td><td class="hl" style="text-align:center">${esc(r.category)}</td><td class="amt hl">${yen(r.amount)}円</td></tr>`
-           : `<tr><td class="empty">　</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
-  }
-  q += '</table>';
-  const quake = `<div class="blk"><div class="ttl">地震保険料控除</div>${q}
-    <div class="cells">${cell('Ⓑ 地震保険料の合計', f.qBs != null ? f.qBs : f.qB)}${cell('Ⓒ 旧長期損害の合計', f.qCs != null ? f.qCs : f.qC)}${cell('Ⓑの金額（最高5万）', f.qk.b)}${cell('Ⓒの金額（最高1.5万）', f.qk.c)}${cell('地震保険料控除額（最高5万）', f.qk.total, {key:1, big:1})}</div></div>`;
-
-  let s = `<table class="rows"><tr><th>社会保険の種類</th><th>支払先の名称</th><th>あなたが払った金額</th></tr>`;
-  s += f.socialRows.length ? f.socialRows.map(r => `<tr><td class="hl">${esc(r.kind)}</td><td class="hl">${esc(r.payee)}</td><td class="amt hl">${yen(r.amount)}円</td></tr>`).join('')
-                           : `<tr><td class="empty">　</td><td></td><td></td></tr>`;
-  s += '</table>';
-  const social = `<div class="blk"><div class="ttl">社会保険料控除（本人が直接払った分）</div>${s}<div class="cells">${cell('合計（控除額）', f.socialTotal, {key:1, big:1})}</div></div>`;
-
-  const sme = `<div class="blk"><div class="ttl">小規模企業共済等掛金控除</div><table class="rows"><tr><th>種類</th><th>あなたが本年中に支払った掛金の金額</th></tr>${
-    f.smeRows.map(r => `<tr><td>${esc(r.label)}</td><td class="amt ${r.amount ? 'hl' : ''}">${r.amount ? yen(r.amount) + '円' : ''}</td></tr>`).join('')}</table>
-    <div class="cells">${cell('合計（控除額）', f.smeTotal, {key:1, big:1})}</div></div>`;
-
+  const f = p.form;
   const skipped = [].concat(f.generalRows || [], f.careRows || [], f.pensionRows || [], f.quakeRows || []).filter(r => r.needed === false);
   const skipNote = skipped.length ? `<div class="skipnote"><b>申告書に記入しなくてよい契約が ${skipped.length} 件あります。</b><br>控除額には上限があり、下の契約だけで上限に達しています。次の契約は、記入しなくて構いません（記入しても控除額は変わりません）。<ul>${skipped.map(r => `<li>${esc(r.insurer)} ${esc(r.productName)}　${yen(r.amount)}円${r.system ? '（' + esc(r.system) + '）' : ''}</li>`).join('')}</ul></div>` : '';
   const warns = p.warnings.map(w => `<div class="warn">${esc(w)}</div>`).join('');
   return `<section class="person">
     <div class="person-head"><h3>${esc(p.name)} さん</h3></div><div class="formOut" id="formOut${pi}"></div>${skipNote}
-    <div class="sheet"><div>${life}</div><div>${quake}${social}${sme}</div></div>
     <div class="explain"><h4>計算のしかた</h4><ul>${p.explain.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>${warns}</section>`;
 }
 /* ---------- 保険料控除申告書（国税庁様式）に、計算結果を記入して出力 ---------- */
