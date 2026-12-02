@@ -931,15 +931,11 @@ async function recalc() {
 }
 
 /* ---------- 申告書ビジュアル ---------- */
-// 控除の上限に達していて、申告書に記入しなくてよい契約（needed が false のもの）を除く
-const shown_ = rows => (rows || []).filter(r => r.needed !== false);
 function personHTML(p, pi) {
   const f = p.form;
-  const skipped = [].concat(f.generalRows || [], f.careRows || [], f.pensionRows || [], f.quakeRows || []).filter(r => r.needed === false);
-  const skipNote = skipped.length ? `<div class="skipnote"><b>申告書に記入しなくてよい契約が ${skipped.length} 件あります。</b><br>控除額には上限があり、下の契約だけで上限に達しています。次の契約は、記入しなくて構いません（記入しても控除額は変わりません）。<ul>${skipped.map(r => `<li>${esc(r.insurer)} ${esc(r.productName)}　${yen(r.amount)}円${r.system ? '（' + esc(r.system) + '）' : ''}</li>`).join('')}</ul></div>` : '';
   const warns = p.warnings.map(w => `<div class="warn">${esc(w)}</div>`).join('');
   return `<section class="person">
-    <div class="person-head"><h3>${esc(p.name)} さん</h3></div><div class="formOut" id="formOut${pi}"></div>${skipNote}
+    <div class="person-head"><h3>${esc(p.name)} さん</h3></div><div class="formOut" id="formOut${pi}"></div>
     <div class="explain"><h4>計算のしかた</h4><ul>${p.explain.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>${warns}</section>`;
 }
 /* ---------- 保険料控除申告書（国税庁様式）に、計算結果を記入して出力 ---------- */
@@ -947,6 +943,7 @@ function personHTML(p, pi) {
 const FORM_BG_URL = window.FORM_BG_URL_OVERRIDE || 'https://nozutaxmaeda-dev.github.io/kojo-app/form_bg.jpg';
 const FORM_PT_H = 595.276, FORM_PX_W = 3508, FORM_SCALE = FORM_PX_W / 841.89;
 const FORM_RECTS = {"fill_1":[38.3,509.3,50.1,17.1],"fill_2":[154.1,533.2,235.1,25.4],"fill_3":[153,508.5,237.5,16.7],"fill_4":[154,486.2,235.7,20.2],"fill_5":[453.7,546,245.8,12.5],"fill_6":[453.9,519.2,245.6,24.4],"fill_7":[453.5,486.4,245.8,29.9],"fill_8":[62.4,434.5,71.5,17.4],"fill_9":[136.5,434.8,38.9,17.1],"fill_10":[179.5,434.8,21.2,17.1],"fill_11":[203.5,434.8,57.9,17.1],"fill_12":[264.5,434.8,83.4,17.1],"Dropdown1":[350.7,434.8,20.3,17.1],"fill_14":[374.6,433.7,56.6,10.3],"fill_15":[62.7,414.5,71,17.9],"fill_16":[136.5,415.3,38.9,17.1],"fill_17":[179.2,415,21.2,17.2],"fill_18":[203.2,414.5,57.9,17.1],"fill_19":[264.5,414.7,83.4,17.2],"Dropdown2":[351.2,415.3,20.3,17.1],"fill_21":[375.4,414.5,56.5,9.8],"fill_22":[62.4,394.4,71,18.5],"fill_23":[136.7,395.2,38.9,17.1],"fill_24":[179.2,395.2,21.2,17.1],"fill_25":[203.2,394.9,57.9,17.2],"fill_26":[264.5,395.2,83.4,17.1],"Dropdown3":[350.7,394.9,20.3,17.2],"fill_28":[375.9,394.6,56.6,11.2],"fill_29":[62.2,375.7,71,17.2],"fill_30":[136.5,375.2,38.9,17.1],"fill_31":[179.2,374.9,21.2,17.2],"fill_32":[203.5,375.2,57.9,17.1],"fill_33":[264.5,375.2,83.4,17.1],"Dropdown4":[351,375.4,20.3,17.2],"fill_35":[375.9,375.2,56.6,10.3],"fill_36":[119.9,356.8,36,10.5],"fill_37":[292.3,356,41.5,11.3],"fill_38":[413.9,356,41.5,11.3],"fill_39":[290.2,338.5,46.8,11.3],"fill_40":[414,338.3,41.5,11.3],"fill_41":[120.4,319.4,47.6,12.3],"fill_41の２":[289.2,318.7,47.5,12.3],"fill_41の３":[409.5,318.5,47.6,12.3],"fill_42":[62.7,298.5,70.7,17.2],"fill_43":[136.5,298.5,38.9,17.2],"fill_44":[179,298.8,21.2,17.1],"fill_45":[203,298.2,57.9,17.2],"fill_46":[264.8,298.5,81.2,17.2],"fill_48":[376.7,297.7,56.6,10.6],"fill_49":[62.5,277.6,71.2,17.2],"fill_50":[136.8,277.6,38.9,17.2],"fill_51":[179,277.4,21.2,17.1],"fill_52":[203.5,277.6,57.9,17.2],"fill_53":[264.8,277.6,81.2,17.2],"fill_55":[376.5,276.6,56.5,12.4],"fill_56":[62.5,257.1,71.2,17.2],"fill_57":[136.8,257.3,38.9,17.2],"fill_58":[179.2,257.3,21.3,17.2],"fill_59":[203.3,256.6,57.8,17.1],"fill_60":[264.8,256.6,81.2,17.1],"fill_62":[377,256.6,56.5,10.6],"fill_63":[126.5,235,41.5,10.6],"fill_64":[411.4,234.3,45.5,11.3],"fill_65":[64.2,213.1,68.4,17.2],"fill_66":[136.7,212.7,38.9,17.2],"fill_67":[178.9,212.3,21.2,17.2],"fill_68":[204,212.7,57.9,17.2],"fill_69":[264.4,220.4,84.2,10.9],"fill_70":[284.5,211.3,14.9,9],"fill_71":[301.3,211.3,14.9,8.9],"fill_72":[318.7,211.3,14.5,8.9],"Dropdown6":[351.6,212.9,20.3,17.1],"fill_74":[376.4,211.6,56.6,12.8],"fill_75":[63.9,191.7,68.4,17.1],"fill_76":[136.7,191.5,38.9,17.2],"fill_77":[178.9,191.4,21.2,17.2],"fill_78":[204,190.7,57.9,17.2],"fill_79":[264.2,198.6,84.2,11.4],"fill_80":[283.7,189.4,14.9,8.9],"fill_81":[301.2,189.5,14.7,8.9],"fill_82":[318.7,189.4,14.5,8.9],"Dropdown7":[351.4,191.3,20.3,17.2],"fill_84":[376.4,190.4,56.6,11.2],"fill_85":[63.9,169.2,68.4,17.1],"fill_86":[136.9,169.3,38.9,17.2],"fill_87":[179.1,169.2,21.3,17.1],"fill_88":[203.5,169.3,57.9,17.2],"fill_89":[264.2,177.8,83.8,10.7],"fill_90":[283.6,167.9,15.4,8.9],"fill_91":[301.1,167.7,15.6,8.9],"fill_92":[319,167.6,14.5,8.9],"Dropdown8":[351.6,169.6,20.3,17.2],"fill_94":[376.6,167.8,56.5,12.5],"fill_95":[126.5,147.1,41.6,11.3],"fill_96":[126.8,126.8,41.5,11.3],"fill_97":[284.5,147.2,55.7,11.3],"fill_98":[284.5,127.4,55.7,11.3],"fill_99":[414.7,147.9,41.5,11.3],"fill_100":[414.2,127.4,41.5,11.3],"4-2":[62.2,103,114.6,9.5],"4-3":[62.1,85.3,114.9,15.9],"4-4":[178,105.9,134.5,11.6],"4-5_Dropdown":[314.1,105.8,23,12.8],"4-5-01":[338.7,105.9,16.1,12.8],"4-5-02":[360.5,105.9,14.9,12.8],"4-5-03":[378.6,105.7,14.5,12.8],"4-6":[177.8,85.3,134.9,9.2],"4-7":[313.8,85,30.7,9.3],"4-8":[345.5,85.2,45.6,9.1],"fill_101":[399.1,85.7,58.4,17.4],"fill_102":[487.8,407.9,49,22],"fill_103":[540.1,410.4,38.9,17.1],"fill_104":[583.1,412.1,15.7,15.1],"fill_105":[600.3,421.3,72.3,15.8],"fill_106":[600.3,401.3,72.3,15.7],"Dropdown9":[674.2,403.6,29,31],"fill_108":[704.8,412.5,53.4,14.4],"fill_109":[487.1,368.2,49,22],"fill_110":[540.8,371.3,38.9,17.2],"fill_111":[582.7,373.8,15.7,15.1],"fill_112":[600.3,381.2,72.3,15.7],"fill_113":[600.3,360.8,72.3,15.7],"Dropdown10":[674.5,364.3,29,30.9],"fill_115":[705.3,374.8,52.7,14.4],"fill_116":[727,338.2,53.1,11.3],"fill_117":[727.7,316.4,52.1,11.3],"fill_118":[551.4,294.7,58.8,11.3],"fill_119":[727.9,294.6,46.3,11.2],"fill_120":[723.3,264.2,50.9,11.3],"fill_121":[484.7,213.3,52.8,17.2],"fill_122":[539.5,213,71.6,17.2],"fill_123":[612.9,213.2,101.6,17.1],"fill_125":[718.8,213,62.1,17.2],"fill_126":[484.7,192.3,53,17.2],"fill_127":[540,192.1,70.8,17.2],"fill_128":[613.1,192,101.8,17.1],"fill_130":[719.1,192,62.2,17.1],"fill_131":[718.8,169.2,62.1,17.2],"fill_132":[718.4,117.8,62.2,17.2],"fill_133":[718.4,95.1,62.2,17.1],"fill_134":[718.4,71.3,62.2,17.1],"fill_135":[718.4,48.5,62.2,17.2],"fill_136":[717.6,24.2,61.6,17.2]};
+const FORM_FONT = '"Noto Sans JP","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",sans-serif';
 let formBgPromise_ = null;
 function loadFormBg_() {
   if (!formBgPromise_) formBgPromise_ = new Promise((ok, ng) => {
@@ -961,19 +958,19 @@ function formEra_(y, m) {
   y = Number(y); m = Number(m);
   return (y > 2019 || (y === 2019 && m >= 5)) ? { g: '令', n: y - 2018 } : { g: '平', n: y - 1988 };
 }
-/** 記入する内容を、「どの欄に何を書くか」の一覧にする */
+/** 契約は、すべて記入する。金額の大きい順に、申告書の枠に入れる（入りきらない分は、別紙） */
+function formRows_(rows) { return (rows || []).slice().sort((a, b) => (b.amount || 0) - (a.amount || 0)); }
+/** 記入する内容を、「どの欄に何を書くか」の一覧にする。枠に入りきらない契約は、over に分ける */
 function buildFormOps_(p, dep, displayName) {
-  const f = p.form, l = f.lifeShown || f.life, ops = [];
+  const f = p.form, l = f.life, ops = [];
   const T = (name, v, o) => { if (v !== null && v !== undefined && v !== '') ops.push({ name: name, text: String(v), o: o || {} }); };
   const M = (name, n) => { if (n > 0) T(name, Number(n).toLocaleString('en-US'), { align: 'right', maxPt: 10.5, wrap: false }); };
-  const notes = [];
   T('fill_6', displayName, { maxPt: 12 });
 
   // 生命保険：一般（4行）／介護医療（3行）／個人年金（3行）
-  const gRows = shown_(f.generalRows), cRows = shown_(f.careRows), pRows = shown_(f.pensionRows);
-  if (gRows.length > 4) notes.push('一般の生命保険の契約が ' + gRows.length + ' 件あり、申告書の枠（4行）に入りきりません。5件目以降は、別紙などに記入してください。');
-  if (cRows.length > 3) notes.push('介護医療保険の契約が ' + cRows.length + ' 件あり、申告書の枠（3行）に入りきりません。4件目以降は、別紙などに記入してください。');
-  if (pRows.length > 3) notes.push('個人年金保険の契約が ' + pRows.length + ' 件あり、申告書の枠（3行）に入りきりません。4件目以降は、別紙などに記入してください。');
+  const gRows = formRows_(f.generalRows), cRows = formRows_(f.careRows), pRows = formRows_(f.pensionRows);
+  const qRows = formRows_(f.quakeRows), sRows = formRows_(f.socialRows);
+  const over = { general: gRows.slice(4), care: cRows.slice(3), pension: pRows.slice(3), quake: qRows.slice(2), social: sRows.slice(2) };
   [8, 15, 22, 29].forEach((b, i) => {
     const r = gRows[i]; if (!r) return;
     T('fill_' + b, r.insurer); T('fill_' + (b + 1), r.productName); T('fill_' + (b + 2), r.period);
@@ -1026,32 +1023,28 @@ function buildFormOps_(p, dep, displayName) {
     }
   }
   // 地震保険（2行）
-  const qRows = shown_(f.quakeRows);
-  if (qRows.length > 2) notes.push('地震保険の契約が ' + qRows.length + ' 件あり、申告書の枠（2行）に入りきりません。3件目以降は、別紙などに記入してください。');
   [['fill_102', 'fill_103', 'fill_104', 'fill_105', 'Dropdown9', 'fill_108'], ['fill_109', 'fill_110', 'fill_111', 'fill_112', 'Dropdown10', 'fill_115']].forEach((n, i) => {
     const r = qRows[i]; if (!r) return;
     T(n[0], r.insurer); T(n[1], r.productName + (r.target ? '（' + r.target + '）' : '')); T(n[2], r.period); T(n[3], r.holder);
     T(n[4], r.category === '旧長期' ? '旧長期' : '地震', { align: 'center', maxPt: 9, wrap: false }); M(n[5], r.amount);
   });
-  M('fill_116', f.qBs != null ? f.qBs : f.qB); M('fill_117', f.qCs != null ? f.qCs : f.qC);
+  M('fill_116', f.qB); M('fill_117', f.qC);
   M('fill_118', f.qk.b); M('fill_119', f.qk.c); M('fill_120', f.qk.total);
   // 社会保険料（2行）
-  if (f.socialRows.length > 2) notes.push('社会保険料の項目が ' + f.socialRows.length + ' 件あり、申告書の枠（2行）に入りきりません。3件目以降は、別紙などに記入してください。');
   [121, 126].forEach((b, i) => {
-    const r = f.socialRows[i]; if (!r) return;
+    const r = sRows[i]; if (!r) return;
     T('fill_' + b, r.kind); T('fill_' + (b + 1), r.payee); T('fill_' + (b + 2), displayName); M('fill_' + (b + 4), r.amount);
   });
   M('fill_131', f.socialTotal);
   // 小規模企業共済等掛金
   f.smeRows.forEach((r, i) => M('fill_' + (132 + i), r.amount));
   M('fill_136', f.smeTotal);
-  return { ops: ops, circles: circles, notes: notes };
+  return { ops: ops, circles: circles, over: over };
 }
 /** 欄の中に、文字を収める（長いときは、2行にする→小さくする→横に縮める） */
 function drawFit_(ctx, str, r, o) {
   const S = FORM_SCALE, x = r[0] * S, w = r[2] * S, h = r[3] * S, top = (FORM_PT_H - r[1] - r[3]) * S;
-  const family = '"Noto Sans JP","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",sans-serif';
-  const setFont = px => { ctx.font = '500 ' + px + 'px ' + family; };
+  const setFont = px => { ctx.font = '500 ' + px + 'px ' + FORM_FONT; };
   const padX = 1.5 * S, avail = w - 2 * padX;
   let lines = [str], fs = Math.min(h * 0.72, (o.maxPt || 10) * S);
   setFont(fs);
@@ -1069,7 +1062,7 @@ function drawFit_(ctx, str, r, o) {
   let cy = top + h / 2 - lh * lines.length / 2 + lh / 2;
   lines.forEach(s => { ctx.fillText(s, tx, cy, avail); cy += lh; });
 }
-/** 申告書の画像（canvas）を作る */
+/** 申告書（表面）の画像（canvas）を作る */
 async function drawFormCanvas_(p, dep, displayName) {
   const bg = await loadFormBg_();
   const cv = document.createElement('canvas');
@@ -1081,30 +1074,102 @@ async function drawFormCanvas_(p, dep, displayName) {
   built.ops.forEach(op => { const r = FORM_RECTS[op.name]; if (r) drawFit_(ctx, op.text, r, op.o); });
   ctx.lineWidth = 0.7 * FORM_SCALE;
   built.circles.forEach(c => { ctx.beginPath(); ctx.ellipse(c[0] * FORM_SCALE, (FORM_PT_H - c[1]) * FORM_SCALE, c[2] * FORM_SCALE, c[2] * FORM_SCALE, 0, 0, Math.PI * 2); ctx.stroke(); });
-  return { canvas: cv, notes: built.notes };
+  return { canvas: cv, over: built.over };
 }
-/** JPEG画像を、A4横の1ページのPDFにする（ブラウザだけで作る） */
-function jpegToPdfBlob_(jpg, wpx, hpx) {
+/** 別紙：申告書の枠に入りきらなかった契約を、一覧にした画像（canvas）を作る（1枚で足りなければ、続きのページも作る） */
+function drawAnnex_(over, displayName) {
+  const W = FORM_PX_W, H = Math.round(FORM_PT_H * FORM_SCALE), M = 130, TW = W - 2 * M, BOTTOM = H - 130;
+  const pages = []; let cv, ctx, y = 0;
+  const newPage = cont => {
+    cv = document.createElement('canvas'); cv.width = W; cv.height = H; ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#0a2470'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    ctx.font = 'bold 62px ' + FORM_FONT; ctx.fillText('令和8年分 給与所得者の保険料控除申告書　別紙' + (cont ? '（続き）' : ''), M, 150);
+    ctx.font = '42px ' + FORM_FONT; ctx.fillText('あなたの氏名：' + displayName, M, 240);
+    if (!cont) { ctx.font = '38px ' + FORM_FONT; ctx.fillText('申告書の記載欄に収まらなかった契約の一覧です。この金額も、申告書の合計欄に含めています。', M, 305); }
+    y = cont ? 310 : 370; pages.push(cv);
+  };
+  const fit = (str, x, cy, w, align, px, bold) => {
+    str = String(str == null ? '' : str); if (!str) return;
+    let fs = px; ctx.font = (bold ? 'bold ' : '500 ') + fs + 'px ' + FORM_FONT;
+    const avail = w - 24, mw = ctx.measureText(str).width;
+    if (mw > avail) { fs = Math.max(fs * avail / mw, px * 0.6); ctx.font = (bold ? 'bold ' : '500 ') + fs + 'px ' + FORM_FONT; }
+    ctx.textAlign = align; ctx.fillText(str, align === 'right' ? x + w - 12 : (align === 'center' ? x + w / 2 : x + 12), cy, avail);
+  };
+  const table = (title, cols, rows) => {
+    const rowH = 88, headH = 92, titleH = 82;
+    if (y + titleH + headH + rowH > BOTTOM) newPage(true);
+    ctx.fillStyle = '#e4ecf7'; ctx.fillRect(M, y, TW, titleH);
+    ctx.fillStyle = '#0a2470'; ctx.textAlign = 'left'; ctx.font = 'bold 48px ' + FORM_FONT; ctx.fillText(title, M + 20, y + titleH / 2);
+    y += titleH;
+    const xs = []; let acc = M; cols.forEach(c => { xs.push(acc); acc += TW * c.w; });
+    const head = () => {
+      ctx.fillStyle = '#f1f1f1'; ctx.fillRect(M, y, TW, headH); ctx.strokeStyle = '#555'; ctx.lineWidth = 3;
+      cols.forEach((c, i) => { ctx.strokeRect(xs[i], y, TW * c.w, headH); ctx.fillStyle = '#000'; fit(c.h, xs[i], y + headH / 2, TW * c.w, 'center', 34, true); });
+      y += headH;
+    };
+    head();
+    rows.forEach(r => {
+      if (y + rowH > BOTTOM) { newPage(true); head(); }
+      cols.forEach((c, i) => {
+        ctx.strokeStyle = '#555'; ctx.lineWidth = 3; ctx.strokeRect(xs[i], y, TW * c.w, rowH);
+        ctx.fillStyle = '#0a2470'; fit(c.get(r), xs[i], y + rowH / 2, TW * c.w, c.al || 'left', 40, false);
+      });
+      y += rowH;
+    });
+    y += 70;
+  };
+  const yenS = n => (n > 0 ? Number(n).toLocaleString('en-US') + '円' : '');
+  const lifeCols = [
+    { h: '保険会社等の名称', w: 0.21, get: r => r.insurer }, { h: '保険等の種類', w: 0.16, get: r => r.productName },
+    { h: '保険期間', w: 0.08, get: r => r.period }, { h: '契約者の氏名', w: 0.15, get: r => r.holder },
+    { h: '受取人の氏名', w: 0.15, get: r => r.beneficiary }, { h: '新・旧', w: 0.07, al: 'center', get: r => r.system },
+    { h: '金額', w: 0.18, al: 'right', get: r => yenS(r.amount) }];
+  const pensionCols = [
+    { h: '保険会社等の名称', w: 0.19, get: r => r.insurer }, { h: '保険等の種類', w: 0.12, get: r => r.productName },
+    { h: '保険期間', w: 0.07, get: r => r.period }, { h: '契約者の氏名', w: 0.13, get: r => r.holder },
+    { h: '受取人の氏名', w: 0.13, get: r => r.beneficiary }, { h: '支払開始日', w: 0.15, get: r => r.pensionStart },
+    { h: '新・旧', w: 0.06, al: 'center', get: r => r.system }, { h: '金額', w: 0.15, al: 'right', get: r => yenS(r.amount) }];
+  const quakeCols = [
+    { h: '保険会社等の名称', w: 0.22, get: r => r.insurer }, { h: '保険等の種類（目的）', w: 0.21, get: r => r.productName + (r.target ? '（' + r.target + '）' : '') },
+    { h: '保険期間', w: 0.08, get: r => r.period }, { h: '契約者の氏名', w: 0.17, get: r => r.holder },
+    { h: '地震・旧長期', w: 0.10, al: 'center', get: r => (r.category === '旧長期' ? '旧長期' : '地震') }, { h: '金額', w: 0.22, al: 'right', get: r => yenS(r.amount) }];
+  const socialCols = [
+    { h: '社会保険の種類', w: 0.25, get: r => r.kind }, { h: '保険料支払先の名称', w: 0.30, get: r => r.payee },
+    { h: '保険料を負担している人の氏名', w: 0.25, get: () => displayName }, { h: '金額', w: 0.20, al: 'right', get: r => yenS(r.amount) }];
+  newPage(false);
+  if (over.general.length) table('一般の生命保険料', lifeCols, over.general);
+  if (over.care.length) table('介護医療保険料', lifeCols, over.care);
+  if (over.pension.length) table('個人年金保険料', pensionCols, over.pension);
+  if (over.quake.length) table('地震保険料', quakeCols, over.quake);
+  if (over.social.length) table('社会保険料', socialCols, over.social);
+  return pages;
+}
+/** JPEG画像（複数ページ）を、A4横のPDFにする（ブラウザだけで作る） */
+function jpegsToPdfBlob_(items) {
   const enc = s => new TextEncoder().encode(s);
   const parts = [], offs = []; let pos = 0;
   const push = u8 => { parts.push(u8); pos += u8.length; };
   const obj = (n, head, body) => { offs[n] = pos; push(enc(n + ' 0 obj\n' + head)); if (body) { push(body); push(enc('\nendstream')); } push(enc('\nendobj\n')); };
+  const N = items.length, total = 2 + N * 3;
   push(enc('%PDF-1.4\n'));
   obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
-  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-  obj(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 841.89 595.276] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
-  obj(4, '<< /Type /XObject /Subtype /Image /Width ' + wpx + ' /Height ' + hpx + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpg.length + ' >>\nstream\n', jpg);
-  const content = 'q 841.89 0 0 595.276 0 0 cm /Im0 Do Q';
-  obj(5, '<< /Length ' + content.length + ' >>\nstream\n', enc(content));
+  obj(2, '<< /Type /Pages /Kids [' + items.map((_, i) => (3 + i * 3) + ' 0 R').join(' ') + '] /Count ' + N + ' >>');
+  items.forEach((it, i) => {
+    const pg = 3 + i * 3, im = pg + 1, ct = pg + 2;
+    obj(pg, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 841.89 595.276] /Resources << /XObject << /Im0 ' + im + ' 0 R >> >> /Contents ' + ct + ' 0 R >>');
+    obj(im, '<< /Type /XObject /Subtype /Image /Width ' + it.w + ' /Height ' + it.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + it.jpg.length + ' >>\nstream\n', it.jpg);
+    const content = 'q 841.89 0 0 595.276 0 0 cm /Im0 Do Q';
+    obj(ct, '<< /Length ' + content.length + ' >>\nstream\n', enc(content));
+  });
   const xref = pos;
-  let x = 'xref\n0 6\n0000000000 65535 f \n';
-  for (let i = 1; i <= 5; i++) x += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
-  x += 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
+  let x = 'xref\n0 ' + (total + 1) + '\n0000000000 65535 f \n';
+  for (let i = 1; i <= total; i++) x += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+  x += 'trailer\n<< /Size ' + (total + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n';
   push(enc(x));
   return new Blob(parts, { type: 'application/pdf' });
 }
 let formSeq_ = 0;
-/** 計算結果の上に、記入済みの申告書を表示する（画像の確認・PDF保存） */
+/** 計算結果の上に、記入済みの申告書を表示する（画像の確認・PDF保存）。枠に入りきらない契約は、別紙を付ける */
 async function renderForms_() {
   const my = ++formSeq_;
   const r = state.results; if (!r) return;
@@ -1117,16 +1182,21 @@ async function renderForms_() {
       const dep = deps_()[0] || null;
       const built = await drawFormCanvas_(p, dep, displayName);
       if (my !== formSeq_) return;
-      const jpg = await new Promise(ok => built.canvas.toBlob(ok, 'image/jpeg', 0.92));
-      const bytes = new Uint8Array(await jpg.arrayBuffer());
-      const pdf = jpegToPdfBlob_(bytes, built.canvas.width, built.canvas.height);
-      const imgUrl = URL.createObjectURL(jpg), pdfUrl = URL.createObjectURL(pdf);
+      const hasOver = Object.keys(built.over).some(k => built.over[k].length);
+      const canvases = [built.canvas].concat(hasOver ? drawAnnex_(built.over, displayName) : []);
+      const items = [], imgUrls = [];
+      for (const cv of canvases) {
+        const jpg = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.92));
+        items.push({ jpg: new Uint8Array(await jpg.arrayBuffer()), w: cv.width, h: cv.height });
+        imgUrls.push(URL.createObjectURL(jpg));
+      }
+      const pdfUrl = URL.createObjectURL(jpegsToPdfBlob_(items));
       const fname = '保険料控除申告書_' + p.name + '.pdf';
       box.innerHTML = '<div class="formTitle">令和8年分 給与所得者の保険料控除申告書（記入済み）</div>' +
         '<div class="formBtns"><a class="formBtn" href="' + pdfUrl + '" download="' + esc(fname) + '">PDFを保存</a>' +
-        '<a class="formBtn sub" href="' + imgUrl + '" target="_blank" rel="noopener">大きく表示</a></div>' +
-        '<img class="formImg" alt="記入済みの保険料控除申告書" src="' + imgUrl + '">' +
-        built.notes.map(n => '<div class="warn">' + esc(n) + '</div>').join('') +
+        '<a class="formBtn sub" href="' + imgUrls[0] + '" target="_blank" rel="noopener">大きく表示</a></div>' +
+        (hasOver ? '<div class="warn"><b>契約が多く、申告書の枠に入りきらないため、別紙（2ページ目）に一覧を付けています。申告書と一緒に提出してください。</b></div>' : '') +
+        imgUrls.map((u, k) => '<img class="formImg" style="margin-bottom:8px" alt="' + (k ? '別紙' : '記入済みの保険料控除申告書') + '" src="' + u + '">').join('') +
         '<div class="formHint">※ 給与の支払者・住所・フリガナ・マイナンバーなどは、印刷してから、手書きで記入してください。</div>';
     } catch (e) {
       if (my === formSeq_) box.innerHTML = '<div class="warn">申告書の画像を作成できませんでした：' + esc(e.message) + '</div>';
