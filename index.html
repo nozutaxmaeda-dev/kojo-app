@@ -67,6 +67,25 @@ h2{font-size:16px;margin:28px 0 10px}
 #files a{color:var(--ink)}
 #files button.x{border:0;background:none;color:var(--ink-soft);cursor:pointer;font:inherit;font-size:12px;text-decoration:underline}
 
+/* 社会保険料（本人が入力） */
+#socialBox{margin-top:14px;border:1px solid var(--rule);border-left:6px solid #6b4f8a;background:#fff;padding:10px 12px}
+#socialBox h3{margin:0 0 4px;font-size:15px;color:#6b4f8a}
+#socialBox .shead{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:0;font:inherit;font-size:15px;font-weight:700;color:#6b4f8a;cursor:pointer;text-align:left}
+#socialBox .shead .pm{flex:none;display:inline-block;width:24px;height:24px;border-radius:12px;background:#6b4f8a;color:#fff;text-align:center;line-height:24px;font-size:18px}
+#socialBox .shead.fixed{cursor:default}
+#socialBox .nt{font-size:12px;color:var(--ink-soft);margin:2px 0 6px}
+#socialBox .warn2{background:#fff8e6;border:1px solid #e6c36a;padding:6px 8px;font-size:12px;margin:6px 0}
+#socialBox .mrow{border:1px solid #b9c4cc;background:#f7fafb;padding:8px 10px;margin:8px 0;position:relative}
+#socialBox .mrow .no{display:inline-block;background:#1b2b3a;color:#fff;border-radius:11px;min-width:22px;height:22px;text-align:center;font-size:13px;font-weight:700;line-height:22px}
+#socialBox .mrow .mdel{position:absolute;top:6px;right:6px;border:1px solid var(--rule);background:#fff;border-radius:6px;padding:2px 10px;font:inherit;font-size:13px;cursor:pointer}
+#socialBox label{display:block;font-size:12px;color:var(--ink-soft);margin:6px 0 2px}
+#socialBox .pay{display:flex;gap:6px}
+#socialBox .pay input{flex:1;min-width:0}
+#socialBox .pay button{flex:none;border:1px solid #6b4f8a;background:#fff;color:#6b4f8a;border-radius:6px;padding:0 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+#socialBox .madd{width:100%;margin-top:4px;padding:10px;border:2px dashed var(--rule);background:#fff;font:inherit;cursor:pointer}
+#socialBox .mtotal{display:flex;justify-content:space-between;border-top:2px solid var(--rule);margin-top:8px;padding-top:6px;font-weight:700}
+#socialBox .merr{color:var(--err);font-size:12px;min-height:14px}
+
 /* 読み取り結果（編集） */
 .doc{background:var(--paper);border:1px solid var(--rule);border-left:6px solid var(--tc,var(--rule));padding:12px 16px 14px;margin-bottom:12px}
 .doc.life{--tc:#2f5d8a} .doc.earthquake{--tc:#9a6a2a} .doc.sme{--tc:#3f7a4a} .doc.social{--tc:#6b4f8a}
@@ -243,12 +262,13 @@ button.cta.again:hover:not(:disabled){background:#97350c}
     <div style="font-size:13px;margin-top:6px;color:var(--todo);font-weight:bold">※ 扶養親族がいる場合は、申告書に、扶養親族のマイナンバー（個人番号）を必ず記入してください。</div>
   </div>
   <div style="margin-top:8px;padding:6px 10px;background:#eef4fb;border-left:4px solid #3b7dd8;font-size:13px">他者の扶養に入っている場合でも、子育て世帯の保険料控除の特例が適用されます。共働き夫婦の場合、夫婦それぞれが適用できます。</div>
+  <div id="socialBox"></div>
   <div class="actions" style="margin-top:10px"><button class="primary" id="startBtn" disabled>計算を開始</button></div>
 
 
   <div id="skipBox"></div>
   <div id="docsWrap" style="display:none">
-    <h2>① 読み取り結果（違っていたら直してください）</h2>
+    <h2 id="docsHead">① 読み取り結果（違っていたら直してください）</h2>
     <div id="skipHint" style="display:none;margin:0 0 8px;padding:6px 10px;background:#fff3d6;border-left:4px solid #e08a00;font-size:13px"></div>
     <div id="docs"></div>
     <div class="confirm-box">
@@ -268,7 +288,7 @@ button.cta.again:hover:not(:disabled){background:#97350c}
 </main>
 
 <script>
-const state = { user: null, filerName: '', files: [], docs: [], under23Flag: false, results: null, nextId: 1, seq: 0 };
+const state = { user: null, filerName: '', files: [], docs: [], under23Flag: false, socOpen: false, results: null, nextId: 1, seq: 0 };
 function wareki_(y, m) {
   y = Number(y); m = Number(m || 12);
   return (y > 2019 || (y === 2019 && m >= 5)) ? '令和' + (y - 2018 === 1 ? '元' : y - 2018) : '平成' + (y - 1988);
@@ -616,7 +636,7 @@ function updateStart() {
   b.disabled = state.busy || prep || !n || !nameOk;
   b.textContent = state.busy ? '読み込み中…' : (prep ? '写真を準備中…' : (n ? '計算を開始（' + n + '件）' : '計算を開始'));
   // 解析（OCR）が終わるまでは確定できないようにする
-  $('#saveBtn').disabled = state.busy || !state.docs.length || !($('#verifyChk') && $('#verifyChk').checked);
+  $('#saveBtn').disabled = state.busy || !state.docs.some(d => !d.manual || d.socialAmount > 0) || !($('#verifyChk') && $('#verifyChk').checked);
 }
 $('#filerName').addEventListener('input', () => { updateStart(); markDirty_(); });
 function syncFiler_() {
@@ -775,9 +795,10 @@ function renderSkip_() {
 }
 function renderDocs() {
   $('#docsWrap').style.display = state.docs.length ? 'block' : 'none';
+  $('#docsHead').style.display = state.docs.some(d => !d.manual) ? '' : 'none';
   renderSkip_();
   const dupIds = findDuplicateIds_();
-  $('#docs').innerHTML = state.docs.map(d => {
+  $('#docs').innerHTML = state.docs.filter(d => !d.manual).map(d => {
     const mkBody = () => {
     let body;
     if (d.docType === 'life') {
@@ -877,6 +898,7 @@ document.addEventListener('input', e => {
   }
   setPath(d, el.dataset.path, v);
   if (el.dataset.also) setPath(d, el.dataset.also, v);
+  if (d.manual) { if (el.dataset.path === 'payerName') d.payerSelf = false; renderSocialTotal_(); syncSocHead_(); updateStart(); const me = $('#merr' + d._id); if (me) me.textContent = ''; }
   markDirty_();
   if (el.dataset.path === 'docType') { renderDocs(); }
 });
@@ -917,6 +939,100 @@ $('#under23Chk').addEventListener('change', () => {
   renderConfirmText();
 });
 renderConfirmText();
+
+/* ---------- 社会保険料（本人が入力。証明書は不要） ---------- */
+const SOC_KINDS = ['国民年金', '国民年金基金', '国民健康保険', '介護保険', 'その他'];
+const SOC_PAYEE = { '国民年金': '日本年金機構', '国民年金基金': '全国国民年金基金' };
+const SOC_HINT = { '国民健康保険': '○○市（町・村）', '介護保険': '○○市（町・村）', 'その他': '支払先の名称' };
+const manualDocs_ = () => state.docs.filter(d => d.manual);
+function addManual_() {
+  state.docs.push({ _id: state.nextId++, docType: 'social', manual: true, _fileKey: 'manual', _fileName: '（本人が入力）',
+    socialKindSel: '国民年金', socialKind: '国民年金', socialPayee: SOC_PAYEE['国民年金'], socialAmount: null, payerName: '', payerSelf: false });
+}
+function renderSocialTotal_() {
+  const t = manualDocs_().reduce((a, d) => a + (d.socialAmount || 0), 0);
+  const el = $('#socTotal'); if (el) el.textContent = yen(t) + ' 円';
+}
+function socHasInput_() { return manualDocs_().some(d => d.socialAmount > 0 || String(d.payerName || '').trim()); }
+/** 入力が始まったら、見出しの「－」を消す（入力があるあいだは、閉じられない） */
+function syncSocHead_() {
+  const h = $('#socToggle'); if (!h) return;
+  const fixed = socHasInput_();
+  h.classList.toggle('fixed', fixed);
+  const pm = h.querySelector('.pm'); if (pm) pm.style.display = fixed ? 'none' : '';
+}
+function renderSocial_() {
+  const rows = manualDocs_();
+  if (!state.socOpen && !rows.length) {
+    $('#socialBox').innerHTML = `<button type="button" class="shead" id="socToggle"><span class="pm">＋</span><span>社会保険料控除（ご自身で入力）</span></button>`;
+    return;
+  }
+  const fixed = socHasInput_();
+  $('#socialBox').innerHTML = `<button type="button" class="shead${fixed ? ' fixed' : ''}" id="socToggle">${fixed ? '' : '<span class="pm">－</span>'}<span>社会保険料控除（ご自身で入力）</span></button>
+    <div class="nt">国民年金・国民健康保険・介護保険など、<b>ご自身で支払った（年金や給料から天引きされていない）保険料</b>を入力してください。証明書の写真がなくても、入力できます。</div>
+    <div class="warn2">入力しないもの：給料から天引きされている保険料（健康保険・厚生年金）、公的年金から天引きされている保険料。<br>証明書の写真を送った分と、同じものを、二重に入力しないでください。</div>
+    ${rows.map((d, i) => `<div class="mrow"><span class="no">${i + 1}</span><button type="button" class="mdel" data-mdel="${d._id}">削除</button>
+      <label>保険料の種類</label>
+      <select class="t" data-msel="${d._id}">${SOC_KINDS.map(k => `<option${k === d.socialKindSel ? ' selected' : ''}>${k}</option>`).join('')}</select>
+      ${d.socialKindSel === 'その他' ? `<label>名称（例：後期高齢者医療保険料）</label><input class="t" type="text" data-doc="${d._id}" data-path="socialKind" value="${esc(d.socialKind)}">` : ''}
+      <label>支払先の名称</label>
+      <input class="t" type="text" data-doc="${d._id}" data-path="socialPayee" value="${esc(d.socialPayee)}" placeholder="${esc(SOC_HINT[d.socialKindSel] || '')}">
+      <label>保険料を負担することになっている人の氏名</label>
+      <div class="pay"><input class="t" type="text" data-doc="${d._id}" data-path="payerName" value="${esc(d.payerName)}" placeholder="姓と名">
+        <button type="button" data-mself="${d._id}">あなたと同じ</button></div>
+      <label>1年間に支払った金額</label>
+      <div class="num"><input type="text" inputmode="numeric" autocomplete="off" data-num="1" value="${esc(yen(d.socialAmount))}" data-doc="${d._id}" data-path="socialAmount" placeholder="例：199,200"><em>円</em></div>
+      <div class="merr" id="merr${d._id}"></div></div>`).join('')}
+    <button type="button" class="madd" id="socAdd">＋ 保険料を追加する</button>
+    <div class="mtotal"><span>社会保険料の合計</span><span id="socTotal">0 円</span></div>`;
+  renderSocialTotal_();
+}
+$('#socialBox').addEventListener('change', e => {
+  const id = e.target.dataset && e.target.dataset.msel; if (id == null) return;
+  const d = state.docs.find(x => x._id == id); if (!d) return;
+  const oldDef = SOC_PAYEE[d.socialKindSel] || '';
+  d.socialKindSel = e.target.value;
+  d.socialKind = e.target.value === 'その他' ? '' : e.target.value;
+  if (!d.socialPayee || d.socialPayee === oldDef) d.socialPayee = SOC_PAYEE[e.target.value] || '';
+  renderSocial_(); markDirty_();
+});
+$('#socialBox').addEventListener('click', e => {
+  if (e.target.closest && e.target.closest('#socToggle')) {
+    if (state.socOpen || manualDocs_().length) {
+      if (socHasInput_()) return;
+      state.docs = state.docs.filter(d => !d.manual); state.socOpen = false;
+    } else { state.socOpen = true; addManual_(); }
+    renderSocial_(); renderDocs(); updateStart(); return;
+  }
+  if (e.target.id === 'socAdd') { addManual_(); renderSocial_(); renderDocs(); updateStart(); markDirty_(); return; }
+  const del = e.target.dataset && e.target.dataset.mdel;
+  if (del != null) { state.docs = state.docs.filter(d => d._id != del); renderSocial_(); renderDocs(); updateStart(); markDirty_(); return; }
+  const self = e.target.dataset && e.target.dataset.mself;
+  if (self != null) {
+    const nm = $('#filerName').value.trim();
+    if (!nm) { alert('先に、上の「申告者名」（姓と名）を入力してください。'); return; }
+    const d = state.docs.find(x => x._id == self); if (!d) return;
+    d.payerName = nm; d.payerSelf = true; renderSocial_(); markDirty_();
+  }
+});
+/** 保存・計算の前に、「あなたと同じ」の行へ、いまの申告者名を入れる。不足があれば、メッセージを返す */
+function checkManual_() {
+  const nm = $('#filerName').value.trim();
+  let msg = '';
+  manualDocs_().forEach(d => {
+    if (d.payerSelf) d.payerName = nm;
+    const el = $('#merr' + d._id); if (el) el.textContent = '';
+    const a = d.socialAmount > 0;
+    let e = '';
+    if (!a && d.payerName) e = '金額を入力してください（入力しない行は、削除してください）';
+    else if (a && !String(d.socialKind || '').trim()) e = '名称を入力してください';
+    else if (a && !String(d.socialPayee || '').trim()) e = '支払先の名称を入力してください';
+    else if (a && !String(d.payerName || '').trim()) e = '保険料を負担することになっている人の氏名を入力してください';
+    if (e) { msg = msg || e; if (el) el.textContent = e; }
+  });
+  return msg;
+}
+renderSocial_();
 
 /* ---------- 計算 ---------- */
 async function recalc() {
@@ -1222,6 +1338,11 @@ function renderResults() {
 function blockUnload_(e) { e.preventDefault(); e.returnValue = ''; }
 $('#saveBtn').addEventListener('click', async () => {
   const b = $('#saveBtn'), m = $('#saveMsg');
+  state.filerName = $('#filerName').value.trim() || state.filerName;
+  if (!state.filerName) { m.textContent = '申告者名（姓と名）を入力してください。'; return; }
+  const mErr = checkManual_();
+  if (mErr) { m.textContent = '社会保険料の入力に不足があります：' + mErr; scrollToSection_('#socialBox'); return; }
+  state.docs = state.docs.filter(d => !d.manual || d.socialAmount > 0); renderSocial_();
   b.disabled = true; m.textContent = 'イメージ作成中…ブラウザを閉じずにお待ちください'; busySave_();
   window.addEventListener('beforeunload', blockUnload_);
   try {
